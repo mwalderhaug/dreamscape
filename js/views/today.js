@@ -11,6 +11,7 @@ import { openSign, openDeck, groupAsk } from './signs.js';
 import { openMild } from './train.js';
 import { openSettings, openNight, backupNow } from './settings.js';
 import { openAnalysis } from './analysis.js';
+import { macStep, sendToMac, fetchFromMac } from '../mac.js';
 
 export const phase = (hr = clock.now().getHours()) => (hr < 4 ? 'night' : hr < 12 ? 'morning' : hr < 20 ? 'day' : 'evening');
 let sky = null;
@@ -54,6 +55,8 @@ export function todayView({ night }) {
 function nextThing(key) {
   const old = S.live().filter(d => (d.stub || d.draft) && d.nightDate && d.nightDate < key && diffDays(key, d.nightDate) <= 4).sort((a, b) => (a.nightDate < b.nightDate ? 1 : -1));
   if (old.length) return h('section', { class: 'card fill' }, h('h3', null, `${plural(old.length, 'stikkord kan', 'stikkord kan')} fylles ut`), h('p', null, old.slice(0, 3).map(d => d.title).join(', ')), h('div', { class: 'row-btns' }, h('button', { class: 'btn soft', onclick: async () => { for (const d of old) { d.stub = false; d.draft = false; } await S.saveDreams(old); toast('De blir som de er'); } }, 'La dem være'), h('button', { class: 'btn primary', onclick: () => openComposer({ dream: old[0], queue: old.slice(1) }) }, 'Fyll ut')));
+  const step = macStep();
+  if (step) return h('section', { class: 'card fill' }, h('h3', null, step === 'send' ? 'Send nattens drømmer til Mac-en?' : 'Hent analysen fra Mac-en'), h('p', null, step === 'send' ? 'Claude leser dem om morgenen.' : 'Den ligger i iCloud Drive, i mappen Dreamscape, når Mac-en er ferdig.'), h('div', { class: 'row-btns' }, h('button', { class: 'btn primary', onclick: step === 'send' ? sendToMac : fetchFromMac }, step === 'send' ? 'Send' : 'Hent')));
   const groups = pendingGroups();
   if (groups.length && st.settings.hintSeen.ask !== key) {
     const g = groups[hash(key) % Math.min(groups.length, 3)], done = () => S.set({ hintSeen: { ...st.settings.hintSeen, ask: groups.length > 4 ? null : key } });

@@ -13,9 +13,10 @@ import { openSign, openDeck } from './signs.js';
 import { dreamRow } from './dream.js';
 import { applyAi, wantsFix } from '../auto.js';
 import { monthlyCost } from '../deep.js';
+import { sendToMac, fetchFromMac } from '../mac.js';
 import { batches } from '../ai.js';
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 
 export function openSettings() {
   const s = st.settings, api = sheet('Innstillinger', ({ redraw, close }) => {
@@ -91,6 +92,8 @@ export function openAi() {
     const inp = h('input', { class: 'input', type: 'password', autocomplete: 'off', placeholder: 'sk-ant-…', 'aria-label': 'API-nøkkel fra Anthropic' }), on = s.enabled && left;
     return [h('p', { class: 'lead' }, 'KI-en retter trøtte skrivefeil, finner drømmetegn, kobler drømmene sammen og foreslår hva de kan handle om. Én gang i uka får du en analyse av hele journalen.'),
       h('div', { class: 'notice' }, h('b', null, 'Dette sendes til Anthropic'), h('p', null, 'Teksten i drømmene dine, også de gamle, med datoer, vurderinger og navnene på tegnene. Aldri søvn eller medisin.')),
+      !on && h('section', { class: 'block' }, h('h3', null, 'Gratis, via Mac-en din'), h('p', { class: 'muted' }, 'Claude på Mac-en leser drømmene hver morgen. Send dem til mappen Dreamscape i iCloud Drive, og hent analysen når den er klar.'), h('div', { class: 'row-btns' }, h('button', { class: 'btn soft', onclick: fetchFromMac }, 'Hent analysen'), h('button', { class: 'btn primary', onclick: sendToMac }, 'Send til Mac-en'))),
+      !on && h('h3', null, 'Helautomatisk, med egen nøkkel'),
       !on && h('ol', { class: 'steps' }, h('li', null, h('p', null, 'Gå til platform.claude.com, lag en konto og fyll på litt kreditt. Abonnement på Claude eller ChatGPT gjelder ikke her.')), h('li', null, h('p', null, 'Velg API Keys, og lag en nøkkel.')), h('li', null, h('p', null, `Lim den inn her. Den blir bare på telefonen. Anslått pris med to drømmer om dagen er rundt ${num(monthlyCost(s.model), 0)} dollar i måneden.`), h('form', { class: 'field', onsubmit: async e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; await S.setSecret(v); left = '1'; await S.set({ ai: { ...st.settings.ai, enabled: true, auto: true, fix: true, since: clock.now().toISOString() } }); toast('KI er på. Nye drømmer analyseres av seg selv.'); redraw(); } }, inp, h('button', { class: 'btn primary', type: 'submit' }, 'Slå på KI')))),
       on && h('section', { class: 'block rows' }, toggle('Analyser av seg selv', 'Nye drømmer når du er ferdig og har nett, og hele journalen hver uke', s.auto, async v => { await S.set({ ai: { ...st.settings.ai, auto: v, since: v ? clock.now().toISOString() : null } }); redraw(); }), toggle('Rett skrivefeil', 'Gjelder det du skriver her, aldri importerte tekster', s.fix !== false, v => S.set({ ai: { ...st.settings.ai, fix: v } }))),
       on && h('section', { class: 'block' }, h('h3', null, 'Modell'), seg(Object.entries(MODELS).map(([k, m]) => [k, m.note]), s.model, async v => { await S.set({ ai: { ...st.settings.ai, model: v } }); redraw(); }, 'Modell'), h('p', { class: 'hint' }, `${MODELS[s.model].name}, rundt ${num(monthlyCost(s.model), monthlyCost(s.model) < 1 ? 2 : 0)} dollar i måneden med to drømmer om dagen. Det er et anslag.`)),

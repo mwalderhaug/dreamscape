@@ -7,7 +7,7 @@ import { CATS } from './lexicon.js';
 export const DEFAULTS = {
   night: 'auto', sleepLog: false, regime: [], ignored: [], rejectedGroups: [],
   ai: { enabled: false, model: 'claude-opus-5-5', auto: false, fix: true, since: null },
-  goal: null, reminders: ['10:00', '14:00', '18:00'], lastBackup: null, hintSeen: {}, dictation: true, tidy: true,
+  goal: null, mac: { on: false, sent: null, got: null }, reminders: ['10:00', '14:00', '18:00'], lastBackup: null, hintSeen: {}, dictation: true, tidy: true,
 };
 export const st = { dreams: [], nights: new Map(), signs: [], practice: [], imports: [], analyses: [], settings: structuredClone(DEFAULTS), names: new Set(), demo: false };
 
@@ -29,7 +29,7 @@ export async function load({ demo = false } = {}) {
   Object.assign(st, { dreams, signs, practice, imports, nights: new Map(nights.map(n => [n.date, n])) });
   st.analyses = kv.find(x => x.key === 'analyses')?.value || [];
   const saved = kv.find(x => x.key === 'settings')?.value || {};
-  st.settings = { ...structuredClone(DEFAULTS), ...saved, ai: { ...DEFAULTS.ai, ...saved.ai } };
+  st.settings = { ...structuredClone(DEFAULTS), ...saved, mac: { ...DEFAULTS.mac, ...saved.mac }, ai: { ...DEFAULTS.ai, ...saved.ai } };
   // Speilet i localStorage skrives for hvert tastetrykk. Er det nyere enn databasen, ble appen drept midt i skrivingen.
   try {
     const m = JSON.parse(localStorage.getItem(MIRROR()) || 'null');
@@ -83,7 +83,7 @@ export async function saveNight(n) { n.updatedAt = clock.now().toISOString(); st
 
 // ---- Innstillinger
 export async function set(patch) { Object.assign(st.settings, patch); await guard(db.put('kv', { key: 'settings', value: st.settings })); emit(); }
-export async function saveAnalysis(a, quiet = false) { if (!st.analyses.includes(a)) st.analyses = [a, ...st.analyses].slice(0, 40); await guard(db.put('kv', { key: 'analyses', value: st.analyses })); if (!quiet) emit(); }
+export async function saveAnalysis(a, quiet = false) { if (!st.analyses.some(x => x.id === a.id)) st.analyses = [a, ...st.analyses].slice(0, 40); await guard(db.put('kv', { key: 'analyses', value: st.analyses })); if (!quiet) emit(); }
 export const getSecret = async () => (await db.get('kv', 'aiKey'))?.value || '';
 export const setSecret = v => (v ? db.put('kv', { key: 'aiKey', value: v }) : db.del('kv', 'aiKey'));
 

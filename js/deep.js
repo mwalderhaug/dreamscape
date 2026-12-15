@@ -63,10 +63,11 @@ const holds = (d, q) => { const f = flat(String(q || '')); return f.length > 2 &
 const proof = (list, ids) => { const seen = new Set(); return (list || []).map(e => ({ id: ids.get(e.dream)?.id, quote: String(e.quote || '').trim(), d: ids.get(e.dream) })).filter(e => e.d && holds(e.d, e.quote) && !seen.has(e.id + e.quote) && seen.add(e.id + e.quote)).map(({ id, quote }) => ({ id, quote })); };
 const txt = (x, n = 1200) => String(x || '').trim().slice(0, n);
 
-export async function readDream({ key, model, dream, fix, signal }) {
-  const sent = dream.text, ctx = related(dream), ids = new Map(ctx.map((d, i) => ['t' + (i + 1), d]));
-  const content = JSON.stringify({ kjente_personlige_tegn: st.signs.map(x => x.name), dreams: [{ ...card(dream, 'd1'), rett: !!fix?.(dream) }], tidligere: [...ids].map(([id, d]) => card(d, id, 700)) });
-  const j = await callClaude({ key, model, system: READ, content, schema: READ_SCHEMA, effort: 'medium', signal }), v = verify(j, [dream], [sent], fix), r = v.res[0]; if (!r) throw new Error('Svaret kunne ikke leses. Prøv igjen.');
+export function readInput(dream, fix) { const ids = new Map(related(dream).map((d, i) => ['t' + (i + 1), d])); return { ids, sent: dream.text, content: JSON.stringify({ kjente_personlige_tegn: st.signs.map(x => x.name), dreams: [{ ...card(dream, 'd1'), rett: !!fix?.(dream) }], tidligere: [...ids].map(([id, d]) => card(d, id, 700)) }) }; }
+export async function readDream({ key, model, dream, fix, signal }) { const i = readInput(dream, fix); return checkReading(await callClaude({ key, model, system: READ, content: i.content, schema: READ_SCHEMA, effort: 'medium', signal }), dream, i, fix); }
+/** Samme kontroll enten svaret kommer fra API-et eller fra Claude på Mac-en. */
+export function checkReading(j, dream, { ids, sent }, fix) {
+  const v = verify(j, [dream], [sent], fix), r = v.res[0]; if (!r) throw new Error('Svaret kunne ikke leses. Prøv igjen.');
   const self = { text: sent + ' ' + r.fixed, original: dream.original }, g = j.reading || {};
   const links = (g.links || []).filter(l => ids.has(l.dream) && holds(ids.get(l.dream), l.quote)).slice(0, 4).map(l => ({ id: ids.get(l.dream).id, quote: txt(l.quote, 200), text: txt(l.text) }));
   const meanings = (g.meanings || []).filter(m => holds(self, m.quote)).slice(0, 3).map(m => ({ title: txt(m.title, 60), text: txt(m.text), quote: txt(m.quote, 200) }));
@@ -101,3 +102,4 @@ export const journalCost = (model, limit = LIMITS.full) => cost(journalInput(lim
 export const monthlyCost = model => 60 * cost(14000, 1800, model) + 4.3 * cost(LIMITS.auto, 6000, model);
 export const weeklyDue = () => { const last = st.analyses[0], list = S.live().filter(d => !d.draft && d.text.length > 15); if (list.length < 5) return false; if (!last) return true; return diffDays(today(), last.at.slice(0, 10)) >= 7 && list.filter(d => d.createdAt > last.at).length >= 4; };
 export { CATS, num };
+export { READ, READ_SCHEMA, BIG, BIG_SCHEMA };

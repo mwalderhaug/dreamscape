@@ -15,7 +15,7 @@ import { applyAi, wantsFix } from '../auto.js';
 import { monthlyCost } from '../deep.js';
 import { batches } from '../ai.js';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 
 export function openSettings() {
   const s = st.settings, api = sheet('Innstillinger', ({ redraw, close }) => {

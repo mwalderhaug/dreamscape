@@ -33,9 +33,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (s
 setInterval(() => { if (!document.hidden && document.documentElement.dataset.night !== (isNight() ? '1' : '0')) render(); }, 60000);
 
 // iPhone melder for lav høyde når appen åpnes fra Hjem-skjermen: statuslinja trekkes fra selv om appen ligger under den.
+// Høyere html-element får iPhone til å utvide hele flaten, også det som er festet til bunnen. Ikke flytt noe i tillegg.
+let gap = 0;
 function fillScreen() {
-  const portrait = innerHeight > innerWidth, gap = navigator.standalone && portrait ? screen.height - innerHeight : 0;
-  document.documentElement.style.setProperty('--gap', (gap > 0 && gap <= 100 ? gap : 0) + 'px');
+  const portrait = innerHeight > innerWidth, now = navigator.standalone && portrait ? screen.height - innerHeight : 0;
+  if (now > 0 && now <= 100) gap = now; // beholdes når høyden er rettet, ellers ville den hoppet frem og tilbake
+  document.documentElement.style.setProperty('--gap', (portrait ? gap : 0) + 'px');
 }
 fillScreen(); for (const e of ['resize', 'orientationchange', 'pageshow']) addEventListener(e, fillScreen);
 

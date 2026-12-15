@@ -12,7 +12,7 @@ const hasContent = d => !!(d.text.trim() || d.vivid != null || d.feeling != null
 /** Holder laget over tastaturet på iPhone, der bare det synlige utsnittet krymper. */
 function followViewport(el) {
   const vv = visualViewport; if (!vv) return () => {};
-  const fit = () => { const kb = innerHeight - vv.height > 120, gap = kb ? 0 : parseFloat(document.documentElement.style.getPropertyValue('--gap')) || 0; el.style.setProperty('--vh', vv.height + gap + 'px'); el.style.setProperty('--vt', vv.offsetTop + 'px'); el.classList.toggle('kb', kb); };
+  const fit = () => { const kb = innerHeight - vv.height > 120; el.style.setProperty('--vh', kb ? vv.height + 'px' : '100%'); el.style.setProperty('--vt', kb ? vv.offsetTop + 'px' : '0px'); el.classList.toggle('kb', kb); };
   vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
   return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
 }

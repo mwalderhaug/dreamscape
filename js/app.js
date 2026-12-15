@@ -3,6 +3,7 @@ import * as S from './store.js';
 import { st } from './store.js';
 import { toast } from './ui.js';
 import { openComposer } from './compose.js';
+import { start as startAuto } from './auto.js';
 import { todayView } from './views/today.js';
 import { journalView } from './views/journal.js';
 import { insightView } from './views/insight.js';
@@ -37,7 +38,7 @@ async function boot() {
     console.error(e); view.replaceChildren(h('div', { class: 'empty' }, h('h3', null, 'Får ikke åpnet lageret'), h('p', null, e?.message?.startsWith('Appen') ? e.message : 'Nettleseren slipper ikke appen til lagring. Er du i privat modus? Åpne appen i et vanlig vindu.'), h('button', { class: 'btn primary', onclick: () => location.reload() }, 'Prøv igjen'))); return;
   }
   if (demo) { const { seed } = await import('./demo.js'); await seed(); document.body.prepend(h('div', { class: 'demobar' }, h('span', null, 'Eksempeldata, ikke dine drømmer'), h('button', { onclick: () => { location.href = './'; } }, 'Avslutt'))); document.body.classList.add('demo'); }
-  drawNav(); render();
+  drawNav(); render(); startAuto();
   navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     const had = !!navigator.serviceWorker.controller;

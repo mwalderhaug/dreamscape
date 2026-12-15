@@ -46,6 +46,7 @@ export function parseText(raw, { mode = 'auto', year = null, fileDate = null } =
   const lines = raw.replace(/\r\n?/g, '\n').replace(/ /g, ' ').split('\n'), blocks = [];
   let cur = { date: null, time: null, lines: [] };
   for (const line of lines) {
+    if (/^[\s*_#]*(?:uten|ukjent) dato[\s*_:.]*$/i.test(line)) { blocks.push(cur); cur = { date: null, none: true, time: null, lines: [] }; continue; }
     const hit = line.length < 4000 ? lineDate(line) : null;
     if (hit) {
       if (cur.date || cur.lines.some(l => l.trim())) blocks.push(cur);
@@ -71,7 +72,7 @@ export function parseText(raw, { mode = 'auto', year = null, fileDate = null } =
   }
   const items = [];
   for (const b of blocks) {
-    let nightDate = b.date ? keyOf(new Date(b.date.y, b.date.m - 1, b.date.d, 12)) : fileDate, order = 0;
+    let nightDate = b.date ? keyOf(new Date(b.date.y, b.date.m - 1, b.date.d, 12)) : b.none ? null : fileDate, order = 0;
     for (const p of split(b.lines, mode)) {
       const text = p.lines.join('\n').replace(/\n{3,}/g, '\n\n').trim(); if (!text.replace(/[\s\p{P}]/gu, '')) continue;
       order++;

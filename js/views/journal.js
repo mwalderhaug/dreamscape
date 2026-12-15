@@ -39,7 +39,7 @@ export function journalView() {
     const more = h('div', { class: 'sentinel' }); const io = new IntersectionObserver(e => { if (e[0].isIntersecting) { fill(8); if (i >= ms.length) io.disconnect(); } }, { rootMargin: '500px' }); io.observe(more); out.push(holder, more); return out;
   }
   draw(); box.append(seg([['list', 'Liste'], ['cal', 'Kalender'], ['sky', 'Himmel']], ui.mode, v => { ui.mode = v; draw(); }, 'Visning'), body);
-  return [h('header', { class: 'top' }, h('h1', null, 'Journal')), box];
+  return [h('header', { class: 'top split' }, h('h1', null, 'Journal'), h('button', { class: 'chip add', onclick: async () => (await import('./import.js')).openImport() }, icon('inbox', 17), 'Gamle drømmer')), box];
 }
 
 export function openDay(k) {

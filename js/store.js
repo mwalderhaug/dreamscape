@@ -6,10 +6,10 @@ import { CATS } from './lexicon.js';
 
 export const DEFAULTS = {
   night: 'auto', sleepLog: false, regime: [], ignored: [], rejectedGroups: [],
-  ai: { enabled: false, model: 'claude-opus-5-5', auto: false },
-  goal: null, reminders: ['10:00', '14:00', '18:00'], lastBackup: null, hintSeen: {}, dictation: true,
+  ai: { enabled: false, model: 'claude-opus-5-5', auto: false, fix: true, since: null },
+  goal: null, reminders: ['10:00', '14:00', '18:00'], lastBackup: null, hintSeen: {}, dictation: true, tidy: true,
 };
-export const st = { dreams: [], nights: new Map(), signs: [], practice: [], imports: [], settings: structuredClone(DEFAULTS), names: new Set(), demo: false };
+export const st = { dreams: [], nights: new Map(), signs: [], practice: [], imports: [], analyses: [], settings: structuredClone(DEFAULTS), names: new Set(), demo: false };
 
 const subs = new Set();
 export const subscribe = fn => { subs.add(fn); return () => subs.delete(fn); };
@@ -27,6 +27,7 @@ export async function load({ demo = false } = {}) {
   await db.open(demo ? 'dreamscape-demo' : 'dreamscape');
   const [dreams, nights, signs, practice, imports, kv] = await Promise.all(['dreams', 'nights', 'signs', 'practice', 'imports', 'kv'].map(db.all));
   Object.assign(st, { dreams, signs, practice, imports, nights: new Map(nights.map(n => [n.date, n])) });
+  st.analyses = kv.find(x => x.key === 'analyses')?.value || [];
   const saved = kv.find(x => x.key === 'settings')?.value || {};
   st.settings = { ...structuredClone(DEFAULTS), ...saved, ai: { ...DEFAULTS.ai, ...saved.ai } };
   // Speilet i localStorage skrives for hvert tastetrykk. Er det nyere enn databasen, ble appen drept midt i skrivingen.
@@ -50,7 +51,7 @@ export const sorted = (list = live()) => [...list].sort((a, b) => (sortKey(a) < 
 export const ofNight = key => live().filter(d => d.nightDate === key).sort((a, b) => (a.order || 0) - (b.order || 0));
 
 export function newDream(over = {}) {
-  const now = clock.now().toISOString(), nightDate = over.nightDate || today();
+  const now = clock.now().toISOString(), nightDate = 'nightDate' in over ? over.nightDate : today();
   const order = Math.max(0, ...ofNight(nightDate).map(d => d.order || 0)) + 1;
   return { id: uid(), nightDate, recordedAt: now, order, text: '', title: '', titleAuto: true, vivid: null, feeling: null, lucid: null,
     recall: null, intensity: null, after: [], nightmare: null, signs: [], source: 'new', importId: null, original: null, stub: false, draft: true, deletedAt: null, createdAt: now, updatedAt: now, ...over };
@@ -70,6 +71,8 @@ export async function saveDreams(list) {
   for (const d of list) { d.updatedAt = now; if (d.titleAuto) d.title = makeTitle(d.text); if (!have.has(d)) st.dreams.push(d); }
   await guard(db.bulk('dreams', list)); refreshNames(); emit();
 }
+/** Tilbake til teksten slik den ble skrevet. Den rettes ikke igjen. */
+export async function useOriginal(d) { d.text = d.original; d.noFix = true; if (!d.importId) d.original = null; await saveDream(d); }
 export async function dropDream(d) { st.dreams = st.dreams.filter(x => x !== d); await guard(db.del('dreams', d.id)); emit(); }
 export async function trash(d) { d.deletedAt = clock.now().toISOString(); await saveDream(d); }
 export async function restore(d) { d.deletedAt = null; await saveDream(d); }
@@ -80,6 +83,7 @@ export async function saveNight(n) { n.updatedAt = clock.now().toISOString(); st
 
 // ---- Innstillinger
 export async function set(patch) { Object.assign(st.settings, patch); await guard(db.put('kv', { key: 'settings', value: st.settings })); emit(); }
+export async function saveAnalysis(a, quiet = false) { if (!st.analyses.includes(a)) st.analyses = [a, ...st.analyses].slice(0, 40); await guard(db.put('kv', { key: 'analyses', value: st.analyses })); if (!quiet) emit(); }
 export const getSecret = async () => (await db.get('kv', 'aiKey'))?.value || '';
 export const setSecret = v => (v ? db.put('kv', { key: 'aiKey', value: v }) : db.del('kv', 'aiKey'));
 

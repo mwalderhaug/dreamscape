@@ -2,6 +2,7 @@
 import { h, icon, debounce, today, fmt, fmtNight, fmtTime, uid, num, plural, addDays } from './util.js';
 import { layer, sheet, toast, scale, lucidPick, chip } from './ui.js';
 import { CATS, CAT_KEYS } from './lexicon.js';
+import { tidy } from './tidy.js';
 import * as S from './store.js';
 import { st } from './store.js';
 
@@ -32,10 +33,11 @@ function dictation(area, onText) {
 }
 
 /** Må kalles rett fra et trykk, ellers åpner ikke iPhone tastaturet. */
-export function openComposer({ dream = null, nightDate = null, focus = true, queue = [], onClose } = {}) {
-  let d = dream || S.newDream(nightDate ? { nightDate } : {}), fresh = !dream, wasStub = !!dream?.stub, saved = 0;
+export function openComposer({ dream = null, nightDate = null, focus = true, queue = [], old = false, onClose } = {}) {
+  const OLD = { source: 'historical', recordedAt: null };
+  let d = dream || S.newDream(old ? { nightDate: null, order: 1, ...OLD } : nightDate ? { nightDate } : {}), fresh = !dream, wasStub = !!dream?.stub, saved = 0, fixes = 0;
   const before = dream ? structuredClone(dream) : null;
-  const area = h('textarea', { class: 'write', placeholder: 'Skriv det du husker. Stikkord holder.', rows: 5, 'aria-label': 'Drømmebeskrivelse', autocapitalize: 'sentences', spellcheck: 'true', enterkeyhint: 'enter' });
+  const area = h('textarea', { class: 'write', placeholder: 'Skriv det du husker. Stikkord holder.', rows: 5, 'aria-label': 'Drømmebeskrivelse', autocapitalize: 'sentences', spellcheck: 'true', autocorrect: 'on', lang: 'nb', enterkeyhint: 'enter' });
   const status = h('span', { class: 'status', 'aria-live': 'polite' }), who = h('button', { class: 'who', onclick: pickNight }), signsBox = h('div', { class: 'chips' }), rate = h('div', { class: 'rate' }), more = h('div');
   const body = h('div', { class: 'compose-body' }, h('div', { class: 'write-wrap' }, area), rate, h('section', { class: 'block' }, h('h3', null, 'Drømmetegn'), signsBox), more);
   const mic = dictation(area, () => changed());
@@ -43,7 +45,7 @@ export function openComposer({ dream = null, nightDate = null, focus = true, que
   const jump = h('button', { class: 'btn ghost jump', onclick: () => { area.blur(); setTimeout(() => rate.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } }, 'Vurder', icon('down', 18));
   const el = h('div', { class: 'compose' }, h('header', { class: 'compose-head' }, h('button', { class: 'iconbtn', 'aria-label': 'Lukk. Teksten er lagret.', onclick: () => close() }, icon('close')), who, status), body, h('footer', { class: 'compose-foot' }, mic.btn, jump, nextBtn, doneBtn));
   const unfollow = followViewport(el);
-  const api = layer(el, { kind: 'full', label: 'Registrer drøm', onClose: () => { unfollow(); mic.stop(); document.removeEventListener('visibilitychange', flush); removeEventListener('pagehide', flush); onClose?.(); S.emit(); } });
+  const api = layer(el, { kind: 'full', label: 'Registrer drøm', onClose: () => { unfollow(); mic.stop(); document.removeEventListener('visibilitychange', flush); removeEventListener('pagehide', flush); onClose?.(); S.emit(); dispatchEvent(new Event('compose-closed')); } });
   api.escape = () => close();
 
   const persist = debounce(async () => { if (!hasContent(d)) return; try { await S.saveDream(d, { quiet: true }); S.clearMirror(); status.textContent = 'Lagret'; } catch { status.textContent = 'Ikke lagret'; } }, 350);
@@ -56,7 +58,7 @@ export function openComposer({ dream = null, nightDate = null, focus = true, que
   area.addEventListener('input', changed);
 
   function head() {
-    who.replaceChildren(h('b', null, fresh || d.draft ? `Drøm ${d.order}` : d.title || 'Drøm'), h('small', null, fmtNight(d.nightDate), d.recordedAt && d.source !== 'historical' ? ` · ${fmtTime(d.recordedAt)}` : '', icon('down', 12)));
+    who.replaceChildren(h('b', null, fresh || d.draft ? (old ? 'Gammel drøm' : `Drøm ${d.order}`) : d.title || 'Drøm'), h('small', null, d.nightDate ? fmtNight(d.nightDate) : 'Uten dato. Trykk for å sette en', d.recordedAt && d.source !== 'historical' ? ` · ${fmtTime(d.recordedAt)}` : '', icon('down', 12)));
     nextBtn.hidden = !fresh && !queue.length; nextBtn.textContent = queue.length && !fresh ? 'Lagre og neste' : 'Lagre og neste drøm'; doneBtn.textContent = 'Ferdig';
   }
   function drawRate() {
@@ -82,12 +84,12 @@ export function openComposer({ dream = null, nightDate = null, focus = true, que
       h('label', { class: 'set-row' }, h('span', { class: 'grow' }, h('b', null, 'Mareritt')), h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: d.nightmare === true, onchange: e => { d.nightmare = e.target.checked ? true : null; touched(); } })),
       d.nightDate && sleepFields(n),
       h('label', { class: 'field' }, h('span', { class: 'scale-name' }, 'Tittel'), h('input', { class: 'input', value: d.titleAuto ? '' : d.title, placeholder: d.text.trim() ? d.title || 'Lages av teksten din' : 'Lages av teksten din', maxlength: 80, oninput: e => { const v = e.target.value.trim(); d.titleAuto = !v; if (v) d.title = v; touched(); } })),
-      d.original && d.original !== d.text && h('details', { class: 'tbl' }, h('summary', null, 'Originalteksten fra importen'), h('p', { class: 'orig' }, d.original))));
+      d.original && d.original !== d.text && h('details', { class: 'tbl' }, h('summary', null, d.importId ? 'Originalteksten fra importen' : 'Slik du skrev den'), h('p', { class: 'orig' }, d.original))));
     more.replaceChildren(box);
   }
   function pickNight() {
-    area.blur(); sheet('Hvilken natt?', ({ close: c }) => [h('div', { class: 'chips big' }, [0, 1, 2, 3].map(i => { const k = addDays(today(), -i); return h('button', { class: 'chip ' + (d.nightDate === k ? 'on' : 'off'), onclick: () => { move(k); c(); } }, fmtNight(k)); })),
-      h('label', { class: 'field' }, h('span', { class: 'scale-name' }, 'Annen dato (dagen du våknet)'), h('input', { class: 'input', type: 'date', max: today(), value: d.nightDate || '', onchange: e => { if (e.target.value) { move(e.target.value); c(); } } }))]);
+    area.blur(); sheet('Hvilken natt?', ({ close: c }) => [!old && h('div', { class: 'chips big' }, [0, 1, 2, 3].map(i => { const k = addDays(today(), -i); return h('button', { class: 'chip ' + (d.nightDate === k ? 'on' : 'off'), onclick: () => { move(k); c(); } }, fmtNight(k)); })),
+      h('label', { class: 'field' }, h('span', { class: 'scale-name' }, old ? 'Dagen du våknet' : 'Annen dato (dagen du våknet)'), h('input', { class: 'input', type: 'date', max: today(), value: d.nightDate || '', onchange: e => { if (e.target.value) { move(e.target.value); c(); } } })), (old || d.source === 'historical') && h('button', { class: 'btn ghost', onclick: () => { move(null); c(); } }, 'Vet ikke datoen')]);
   }
   function move(k) { if (k === d.nightDate) return; d.nightDate = k; d.order = Math.max(0, ...S.ofNight(k).filter(x => x !== d).map(x => x.order || 0)) + 1; touched(); head(); drawMore(more.querySelector('details')?.open); }
 
@@ -95,16 +97,21 @@ export function openComposer({ dream = null, nightDate = null, focus = true, que
 
   async function finish(next) {
     if (!d.text.trim()) { if (next || hasContent(d)) { area.focus(); area.classList.remove('nudge'); void area.offsetWidth; area.classList.add('nudge'); toast('Ett ord er nok.'); return; } return close(); }
-    persist.cancel(); const cur = d; cur.draft = false; cur.stub = false; S.applyMatches(cur); saved++;
+    persist.cancel(); const cur = d; const typedText = cur.text, t = !cur.importId && !cur.noFix && st.settings.tidy !== false ? tidy(cur.text) : { text: cur.text, n: 0 };
+    if (t.n) cur.original ??= typedText; cur.text = t.text; cur.draft = false; cur.stub = false; S.applyMatches(cur); saved++; fixes += t.n;
     const after = fresh || queue.length ? queue.shift() : null, go = next && (fresh || after);
-    if (go) { show(after || S.newDream({ nightDate: cur.nightDate, order: cur.order + 1 }), !after); area.focus(); body.classList.remove('slide'); void body.offsetWidth; body.classList.add('slide'); status.textContent = `Drøm ${cur.order} er lagret`; }
+    if (go) { show(after || S.newDream({ nightDate: cur.nightDate, order: cur.order + 1, ...(old ? OLD : {}) }), !after); area.focus(); body.classList.remove('slide'); void body.offsetWidth; body.classList.add('slide'); status.textContent = old ? `${plural(saved, 'drøm', 'drømmer')} lagret` : `Drøm ${cur.order} er lagret`; }
     try { await S.saveDream(cur, { quiet: !!go }); S.clearMirror(); } catch { return; }
     dispatchEvent(new CustomEvent('dream-saved', { detail: cur }));
-    if (!go) { api.close(); toast(dream && !wasStub && saved === 1 ? 'Endringene er lagret' : saved > 1 ? `${plural(saved, 'drøm', 'drømmer')} er på himmelen` : 'Drømmen er på himmelen', before && !wasStub ? { action: 'Angre', onAction: () => S.saveDream(Object.assign(cur, before)) } : {}); }
+    if (!go) {
+      api.close(); const what = dream && !wasStub && !before.draft && saved === 1 ? 'Endringene er lagret' : saved > 1 ? `${plural(saved, 'drøm', 'drømmer')} er på himmelen` : cur.nightDate ? 'Drømmen er på himmelen' : 'Drømmen er lagret';
+      const undo = before && !wasStub && !before.draft ? () => S.saveDream(Object.assign(cur, before)) : fixes && saved === 1 ? () => { cur.text = typedText; cur.noFix = true; cur.original = null; return S.saveDream(cur); } : null;
+      toast(what + (fixes ? `. Rettet ${plural(fixes, 'skrivefeil', 'skrivefeil')}` : ''), undo ? { action: undo && fixes && !before ? 'Angre rettingen' : 'Angre', onAction: undo } : {});
+    }
   }
   async function close() {
     persist.cancel(); S.clearMirror();
-    if (hasContent(d) && d.text.trim()) { S.applyMatches(d); if (!fresh && !d.draft) d.stub = wasStub; await S.saveDream(d); if (fresh) toast('Lagret som utkast. Du finner den under I dag.'); }
+    if (hasContent(d) && d.text.trim()) { S.applyMatches(d); if (!fresh && !d.draft) d.stub = wasStub; await S.saveDream(d); if (fresh) toast(`Lagret som utkast. Du finner den under ${d.nightDate === today() ? 'I dag' : 'Journal'}.`); }
     else if (st.dreams.includes(d)) { if (fresh) await S.dropDream(d); else Object.assign(d, before); }
     api.close();
   }
@@ -140,7 +147,7 @@ export function openQuick() {
   const save = debounce(it => { if (it.d.text.trim()) S.saveDream(it.d, { quiet: true }).catch(() => {}); }, 300);
   const add = (focus = true) => {
     const it = { d: S.newDream({ nightDate: key, stub: true, order: Math.max(0, ...S.ofNight(key).map(x => x.order || 0), ...items.map(i => i.d.order)) + 1 }) };
-    it.in = h('input', { class: 'input', placeholder: items.length ? 'Neste drøm …' : 'Heis, gammel skole, for sent …', 'aria-label': `Stikkord for drøm ${it.d.order}`, enterkeyhint: 'next', autocapitalize: 'sentences', oninput: () => { it.d.text = it.in.value; save.flush(); save(it); if (it === items.at(-1) && it.in.value.trim()) add(false); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); const n = items[items.indexOf(it) + 1]; if (n) n.in.focus(); } } });
+    it.in = h('input', { class: 'input', placeholder: items.length ? 'Neste drøm …' : 'Heis, gammel skole, for sent …', 'aria-label': `Stikkord for drøm ${it.d.order}`, autocorrect: 'on', lang: 'nb', enterkeyhint: 'next', autocapitalize: 'sentences', oninput: () => { it.d.text = it.in.value; save.flush(); save(it); if (it === items.at(-1) && it.in.value.trim()) add(false); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); const n = items[items.indexOf(it) + 1]; if (n) n.in.focus(); } } });
     it.el = h('div', { class: 'qrow' }, h('span', { class: 'qn' }, it.d.order), it.in); items.push(it); rows.append(it.el); if (focus) it.in.focus();
   };
   const finish = async fill => {

@@ -7,16 +7,22 @@ import { readFile, parseText, toDreams } from '../importer.js';
 import { pendingGroups } from '../insights.js';
 import { openDeck } from './signs.js';
 import { restoreBackup } from './settings.js';
+import { openComposer } from '../compose.js';
+import { transcribePrompt } from '../ai.js';
+import { linkRow, copy } from '../ui.js';
 
 export function openImport() {
   let src = [], mode = 'auto', year = clock.now().getFullYear() - 2, err = [], pasted = '';
-  sheet('Importer gammel journal', ({ redraw, close }) => {
+  sheet('Gamle drømmer', ({ redraw, close }) => {
     const pick = h('input', { type: 'file', multiple: true, hidden: true, accept: '.txt,.md,.markdown,.docx,.rtf,.html,.htm,.csv,.json,text/*', onchange: async e => {
       err = []; for (const f of e.target.files) { try { const r = await readFile(f); if (r.backup) { const n = await restoreBackup(r.backup); close(); toast(`Hentet ${plural(n, 'drøm', 'drømmer')} fra kopien`); return; } src.push(r); } catch (x) { err.push(x.message); } } redraw(); } });
     const old = st.imports.map(i => ({ i, n: st.dreams.filter(d => d.importId === i.id && !d.deletedAt).length })).filter(x => x.n);
     if (!src.length) {
       const area = h('textarea', { class: 'input', rows: 8, placeholder: '12. mars 2024\nDrøm 1: Jeg sto i en heis …', value: pasted, 'aria-label': 'Lim inn journalen', oninput: e => { pasted = e.target.value; go.disabled = !pasted.trim(); } }), go = h('button', { class: 'btn primary wide', disabled: !pasted.trim(), onclick: () => { src = [{ name: 'Innlimt tekst', text: pasted }]; redraw(); } }, 'Se hva som ble funnet');
-      return [h('p', { class: 'lead' }, 'Originalteksten bevares ordrett. Appen finner datoene og deler opp drømmene, og du ser resultatet før noe lagres.'), h('button', { class: 'btn soft wide', onclick: () => pick.click() }, icon('inbox', 20), 'Velg filer'), pick, err.map(x => h('p', { class: 'notice' }, x)), h('p', { class: 'or' }, 'eller lim inn'), area, go,
+      return [h('p', { class: 'lead' }, 'Gamle drømmer teller med når appen leter etter drømmetegn. Datoen kan mangle.'), err.map(x => h('p', { class: 'notice' }, x)),
+        h('section', { class: 'block' }, h('h3', null, 'Lim inn alt på én gang'), h('p', { class: 'muted' }, 'Fra Notater, Word eller en annen app. Appen finner datoene, og du ser resultatet før noe lagres.'), h('div', { class: 'field' }, area, go)),
+        h('section', { class: 'block rows' }, linkRow('journal', 'Velg filer', 'Word, tekst, Markdown, CSV eller JSON', () => pick.click()), linkRow('edit', 'Skriv inn én og én', 'Husker du ikke datoen, er det greit', () => { close(); openComposer({ old: true }); }),
+          h('details', { class: 'paper' }, h('summary', { class: 'set-row' }, icon('today', 22), h('span', { class: 'grow' }, h('b', null, 'Journalen er på papir'), h('small', null, 'Ta bilder, og la en KI-app skrive av')), icon('down', 18)), h('ol', { class: 'steps' }, h('li', null, h('p', null, 'Kopier instruksjonen.'), h('button', { class: 'btn soft', onclick: async () => toast((await copy(transcribePrompt)) ? 'Kopiert' : 'Klarte ikke å kopiere') }, 'Kopier')), h('li', null, h('p', null, 'Lim den inn i Claude eller ChatGPT sammen med bilder av sidene. Bildene sendes da til den appen.')), h('li', null, h('p', null, 'Kopier svaret, og lim det inn øverst her.'))))), pick,
         old.length > 0 && h('section', { class: 'block rows' }, h('h3', null, 'Tidligere importer'), old.map(({ i, n }) => h('div', { class: 'set-row' }, h('span', { class: 'grow' }, h('b', null, i.name), h('small', null, `${plural(n, 'drøm', 'drømmer')}, hentet ${fmt(i.at.slice(0, 10), 'full')}`)), h('button', { class: 'link', onclick: async () => { const l = st.dreams.filter(d => d.importId === i.id && !d.deletedAt); for (const d of l) d.deletedAt = clock.now().toISOString(); await S.saveDreams(l); toast('Importen ligger i papirkurven', { action: 'Angre', onAction: () => { l.forEach(d => { d.deletedAt = null; }); S.saveDreams(l); } }); redraw(); } }, 'Angre'))))];
     }
     const parsed = src.map(x => ({ ...parseText(x.text, { mode, year, fileDate: x.fileDate }), x })), items = parsed.flatMap(p => p.items), have = new Set(S.live().map(d => d.hash).filter(Boolean)), fresh = items.filter(i => !have.has(i.hash)), dates = fresh.map(i => i.nightDate).filter(Boolean).sort(), und = fresh.filter(i => !i.nightDate).length, guess = fresh.some(i => i.guessedYear) && !parsed.some(p => p.anyYear);

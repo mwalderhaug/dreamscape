@@ -10,6 +10,7 @@ import { dreamRow, openDream } from './dream.js';
 import { openSign, openDeck, groupAsk } from './signs.js';
 import { openMild } from './train.js';
 import { openSettings, openNight, backupNow } from './settings.js';
+import { openAnalysis } from './analysis.js';
 
 export const phase = (hr = clock.now().getHours()) => (hr < 4 ? 'night' : hr < 12 ? 'morning' : hr < 20 ? 'day' : 'evening');
 let sky = null;
@@ -40,8 +41,9 @@ export function todayView({ night }) {
 
   const out = [hero, h('div', { class: 'stack' })], stack = out[1], add = (...x) => stack.append(...x.filter(Boolean));
   if (list.length) add(h('section', null, h('h2', null, 'I natt'), h('div', { class: 'rows' }, list.map(d => dreamRow(d)))));
-  if (!S.live().length) add(h('section', { class: 'first' }, h('h2', null, 'Himmelen er tom ennå'), h('p', null, 'Hver drøm du skriver ned blir en stjerne. Drømmer fra samme natt blir et stjernebilde. Ingenting forsvinner om du tar en pause.'), h('button', { class: 'btn soft', onclick: async () => (await import('./import.js')).openImport() }, icon('inbox', 20), 'Hent inn en gammel journal')));
+  if (!S.live().length) add(h('section', { class: 'first' }, h('h2', null, 'Himmelen er tom ennå'), h('p', null, 'Hver drøm du skriver ned blir en stjerne. Drømmer fra samme natt blir et stjernebilde. Ingenting forsvinner om du tar en pause.'), h('button', { class: 'btn soft', onclick: async () => (await import('./import.js')).openImport() }, icon('inbox', 20), 'Legg inn gamle drømmer')));
   if (st.settings.sleepLog) add(h('section', { class: 'card' }, sleepFields(structuredClone(n)), regimeOn(key).length > 0 && h('button', { class: 'set-row flat', onclick: () => openNight(key) }, icon('pill', 22), h('span', { class: 'grow' }, h('b', null, Object.keys(n.meds || {}).length ? 'Medisin: noe var annerledes' : 'Medisin: som vanlig'), h('small', null, 'Trykk bare hvis noe var annerledes i går')), icon('next', 18))));
+  const fresh = st.analyses.find(a => !a.seen); if (fresh) add(h('button', { class: 'card cta', onclick: () => openAnalysis(fresh) }, h('span', { class: 'grow' }, h('b', null, 'Ukens analyse er klar'), h('small', null, fresh.themes.map(t => t.title).slice(0, 2).join(' og ') || 'Se hva som går igjen')), icon('next', 20)));
   add(nextThing(key));
   const f = weeklyFact(); if (f) add(h('button', { class: 'card fact', onclick: () => f.key && openSign(f.key), disabled: !f.key }, h('small', null, 'Ukens funn'), h('p', null, f.text)));
   const lb = lookBack(); if (lb) add(h('button', { class: 'card look', onclick: () => openDream(lb.d) }, h('small', null, lb.when), h('h3', null, lb.d.title), h('p', null, lb.d.text.slice(0, 180) + (lb.d.text.length > 180 ? ' …' : ''))));

@@ -7,13 +7,14 @@ import { ranking, combos, recurringWords, pendingGroups, labelOf, catOf, nightSe
 import { chart, lucidChart } from '../charts.js';
 import { openSign, openDeck } from './signs.js';
 import { KINDS } from '../compose.js';
+import { analysisTab } from './analysis.js';
 
 const ui = { tab: 'signs', range: 30, scope: 'personal', all: false };
 
 export function insightView() {
-  const body = h('div', { class: 'stack' }), draw = () => body.replaceChildren(...(ui.tab === 'signs' ? signs(draw) : progress(draw)).filter(Boolean));
+  const body = h('div', { class: 'stack' }), draw = () => body.replaceChildren(...(ui.tab === 'signs' ? signs(draw) : ui.tab === 'deep' ? analysisTab(() => { if (body.isConnected) draw(); else S.emit(); }) : progress(draw)).filter(Boolean));
   draw();
-  return [h('header', { class: 'top' }, h('h1', null, 'Innsikt')), h('div', { class: 'stack' }, seg([['signs', 'Drømmetegn'], ['progress', 'Utvikling']], ui.tab, v => { ui.tab = v; draw(); }, 'Innsikt'), body)];
+  return [h('header', { class: 'top' }, h('h1', null, 'Innsikt')), h('div', { class: 'stack' }, seg([['signs', 'Drømmetegn'], ['deep', 'Analyse'], ['progress', 'Utvikling']], ui.tab, v => { ui.tab = v; draw(); }, 'Innsikt'), body)];
 }
 
 function signs(draw) {

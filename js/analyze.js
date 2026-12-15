@@ -1,5 +1,6 @@
 // Finner mulige drømmetegn i en tekst. Alt er ordtreff med sitat; ingenting diktes opp.
-import { CATS, CAT_KEYS, RULES, EMOTIONS, PEOPLE, PLACES, SCENES, KNOWN_PLACES, NOT_NAMES, rx } from './lexicon.js';
+import { CATS, CAT_KEYS, RULES, EMOTIONS, PEOPLE, PLACES, SCENES, KNOWN_PLACES, NOT_NAMES, STOP, rx } from './lexicon.js';
+import { WORDS } from './typos.js';
 import { sentences, hash } from './util.js';
 
 const compiled = Object.fromEntries(Object.entries(RULES).map(([k, list]) => [k, list.map(rx)]));
@@ -58,6 +59,7 @@ export function properNames(text, known) {
   return [...out.values()];
 }
 
+const COMMON = new Set(WORDS.split(' '));
 const cache = new Map();
 const ctxKey = ctx => hash((ctx.signs || []).map(x => x.id + x.name + (x.aliases || []).join()).join('|') + '#' + (ctx.ignored || []).join('|') + '#' + (ctx.names ? ctx.names.size : 0));
 
@@ -98,7 +100,14 @@ export function analyze(text, ctx = {}) {
 // Alle navn som finnes midt i en setning et sted i journalen. Brukes til å kjenne igjen navn først i setninger.
 export function collectNames(dreams) {
   const set = new Set();
-  for (const d of dreams) for (const n of properNames(d.text || '', null)) set.add(n.name);
+  const starts = new Map(), low = new Set();
+  for (const d of dreams) {
+    const text = d.text || ''; for (const n of properNames(text, null)) set.add(n.name);
+    for (const m of text.matchAll(/(?<!\p{L})\p{Ll}{3,}/gu)) low.add(m[0]);
+    const here = new Set(); for (const x of sentences(text)) { const w = x.t.match(/^[\s"'«“\-–—•*]*(\p{Lu}\p{Ll}{2,})(?!\p{L})/u)?.[1]; if (w) here.add(w); } for (const w of here) starts.set(w, (starts.get(w) || 0) + 1);
+  }
+  // Står et ord først i setninger i flere drømmer, men aldri med liten bokstav og aldri i ordlista, er det nok et navn.
+  for (const [w, n] of starts) { const l = w.toLowerCase(); if (n >= 2 && !low.has(l) && !COMMON.has(l) && !STOP.has(l) && !NOT_NAMES.has(w)) set.add(w); }
   return set;
 }
 

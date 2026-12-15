@@ -5,7 +5,9 @@ En privat drømmejournal for klardrømming. Ren HTML, CSS og JavaScript uten byg
 - `js/compose.js` er skriveskjermen, den viktigste filen. Hvert tastetrykk speiles til localStorage og lagres i databasen.
 - `js/lexicon.js` og `js/analyze.js` finner drømmetegn med ordlister. Hvert treff har et sitat fra teksten.
 - `js/insights.js` regner ut mønstre, `js/coach.js` lager øvelser, `js/importer.js` leser gamle journaler.
-- `js/ai.js` er valgfri, av som standard. `vendor/anthropic.js` er Anthropics SDK, pakket med `npx esbuild vendor/entry.mjs --bundle --minify --format=esm --outfile=vendor/anthropic.js`.
+- `js/tidy.js` retter vanlige skrivefeil uten nett. Ordlista lages med `node test/typos.mjs` (macOS).
+- `js/deep.js` lager dype analyser, `js/auto.js` kjører dem av seg selv. Alt KI-en sier må ha et ordrett sitat fra en drøm, ellers forkastes det.
+- `js/ai.js` er av til brukeren legger inn sin egen nøkkel. `vendor/anthropic.js` er Anthropics SDK, pakket med `npx esbuild vendor/entry.mjs --bundle --minify --format=esm --outfile=vendor/anthropic.js`.
 
 ## Kjøre og teste
 ```

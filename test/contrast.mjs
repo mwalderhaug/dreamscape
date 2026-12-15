@@ -1,0 +1,10 @@
+// Måler faktisk kontrast: lyseste 5 % av bakgrunnen bak hver tekst, med teksten skjult.
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { writeFileSync } from 'node:fs';
+const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright');
+const b = await chromium.launch({ channel: 'chrome' }), out = [];
+for (const hr of ['09:10', '15:10', '22:40']) { const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'nb-NO', timezoneId: 'Europe/Oslo', serviceWorkers: 'block', reducedMotion: 'reduce' }), p = await c.newPage(); await p.clock.setFixedTime(new Date(`2026-12-15T${hr}:00`)); await p.goto('http://127.0.0.1:8990/?demo'); await p.waitForSelector('.hero');
+  for (const [tab, sel] of [['I dag', null], ['Journal', null], ['Innsikt', null], ['Trening', null]]) { await p.click(`#nav .tab:has-text("${tab}")`); await p.waitForTimeout(450);
+    const els = await p.evaluate(() => { const l = [...document.querySelectorAll('#view h1,#view h2,#view h3,#view p,#view small,#view b,#view span,#view button,#nav span')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return { t: e.textContent.trim().slice(0, 34), x: r.x, y: r.y, w: r.width, h: r.height, c: s.color, fs: parseFloat(s.fontSize), fw: +s.fontWeight, op: e.closest('button:disabled') ? 1 : 0 }; }).filter(r => r.w && r.y > 0 && r.y + r.h < 770 && r.x >= 0 && r.x + r.w <= 390 && !r.op); return l; });
+    await p.addStyleTag({ content: '#view *, #nav * { color: transparent !important; text-shadow: none !important; } mark { box-shadow: none !important } .ic { opacity: 0 !important }' }); const img = `test/out/c-${hr.replace(':', '')}-${tab.replace(' ', '')}.png`; await p.screenshot({ path: img }); out.push({ hr, tab, img, els }); await p.evaluate(() => document.head.querySelector('style:last-of-type')?.remove()); }
+  await c.close(); }
+writeFileSync('test/out/contrast.json', JSON.stringify(out)); await b.close();

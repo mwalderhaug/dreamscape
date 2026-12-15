@@ -1,0 +1,12 @@
+// Offline-støtte. Filene hentes inn én gang og byttes samlet når det kommer en ny versjon. Drømmene ligger i IndexedDB og røres aldri her.
+const VERSION = '3e03b68ba6';
+const CACHE = 'dreamscape-' + VERSION;
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/anthropic.js',
+  ...['app', 'util', 'db', 'store', 'lexicon', 'analyze', 'insights', 'coach', 'importer', 'ai', 'ui', 'sky', 'charts', 'compose', 'demo', 'views/today', 'views/journal', 'views/insight', 'views/train', 'views/dream', 'views/signs', 'views/settings', 'views/import'].map(n => `js/${n}.js`)];
+
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dreamscape-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  e.respondWith(caches.open(CACHE).then(async c => (await c.match(e.request, { ignoreSearch: true })) || (e.request.mode === 'navigate' && (await c.match('./'))) || fetch(e.request)));
+});

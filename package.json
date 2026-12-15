@@ -1,0 +1,1 @@
+{"name":"dreamscape","private":true,"type":"module","scripts":{"test":"node --test test/*.test.mjs","start":"python3 -m http.server 8990 --bind 127.0.0.1"},"devDependencies":{"@anthropic-ai/sdk":"^1.21.0","esbuild":"^0.28.2"}}

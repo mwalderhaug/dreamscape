@@ -1,0 +1,15 @@
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process';
+const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright');
+const b = await chromium.launch({ channel: 'chrome' }), c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'nb-NO', timezoneId: 'Europe/Oslo', serviceWorkers: 'block' });
+const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push('PAGE ' + e.stack)); p.on('console', m => m.type() === 'error' && errs.push('CONSOLE ' + m.text()));
+await p.clock.setFixedTime(new Date('2026-12-15T15:10:00')); const shot = async n => { await p.waitForTimeout(450); await p.screenshot({ path: `test/out/x-${n}.png` }); };
+const esc = async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(350); }, tab = n => p.click(`#nav .tab:has-text("${n}")`);
+await p.goto('http://127.0.0.1:8990/?demo'); await p.waitForSelector('.hero'); await p.addStyleTag({ content: '.demobar{display:none!important}' }); await shot('0-dag');
+await p.click('.gear'); await shot('1-innstillinger'); await p.click('text=KI-analyse'); await shot('2-ki'); await esc(); await p.click('text=Fast regime'); await shot('3-regime'); await esc(); await p.click('text=Sikkerhetskopi'); await shot('4-kopi'); await esc(); await esc();
+await tab('Journal'); await p.click('.dream-row:has-text("Jeg kom for sent")'); await shot('5-drom'); await esc();
+await tab('Innsikt'); await p.click('.rank >> nth=1'); await shot('6-tegn'); await esc(); await p.click('.cta'); await shot('7-kort'); await esc();
+await tab('Trening'); await p.click('.evening .primary'); await shot('8-ovelse1'); await p.click('.mild-foot .primary'); await shot('9-ovelse2'); await p.click('.mild-foot .primary'); await shot('10-ovelse3'); await p.click('.mild-foot .primary'); await shot('11-natta'); await p.click('.mild-foot .btn');
+await p.waitForTimeout(400); await p.click('text=Sett opp'); await shot('12-paminn'); await esc();
+await p.click('.rec'); await p.keyboard.type('Vi var hos Emma'); await p.click('text=Velg selv'); await p.fill('input[type=search]', 'Labyrinten'); await shot('13-velg'); await esc(); await p.click('.more summary'); await p.evaluate(() => document.querySelector('.compose-body').scrollTo(0, 900)); await shot('14-mer'); await p.click('.compose-foot .primary'); await p.waitForTimeout(400);
+await p.click('.gear', { force: true }).catch(() => {}); await tab('I dag').catch(() => {}); await p.waitForTimeout(300); await p.click('.gear'); await p.click('text=Importer gammel journal'); await p.fill('textarea', '12. mars 2024\nDrøm 1: Heisen\nJeg sto i en heis med Ida. Den gikk sidelengs.\n\nDrøm 2\nJeg fløy over Ida sitt hus.\n\n13.03.2024\nKom for sent til eksamen. Ida var der.\n\n14. mars\nDrømte at jeg våknet.'); await shot('15-import'); await p.click('text=Se hva som ble funnet'); await shot('16-import2');
+console.log(errs.length ? errs.join('\n') : 'ingen feil'); await b.close();

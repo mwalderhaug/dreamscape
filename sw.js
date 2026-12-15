@@ -1,5 +1,5 @@
 // Offline-støtte. Filene hentes inn én gang og byttes samlet når det kommer en ny versjon. Drømmene ligger i IndexedDB og røres aldri her.
-const VERSION = 'df9af089d7';
+const VERSION = '54e19a8dab';
 const CACHE = 'dreamscape-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/anthropic.js',
   ...['app', 'util', 'db', 'store', 'lexicon', 'analyze', 'insights', 'coach', 'importer', 'ai', 'ui', 'sky', 'charts', 'compose', 'tidy', 'typos', 'auto', 'deep', 'pages', 'mac', 'demo', 'views/today', 'views/journal', 'views/insight', 'views/train', 'views/dream', 'views/signs', 'views/settings', 'views/import', 'views/analysis'].map(n => `js/${n}.js`)];

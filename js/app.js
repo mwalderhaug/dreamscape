@@ -32,6 +32,13 @@ S.subscribe(debounce(render, 0));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (shownDay !== today() || shownHour !== clock.now().getHours())) render(); });
 setInterval(() => { if (!document.hidden && document.documentElement.dataset.night !== (isNight() ? '1' : '0')) render(); }, 60000);
 
+// iPhone melder for lav høyde når appen åpnes fra Hjem-skjermen: statuslinja trekkes fra selv om appen ligger under den.
+function fillScreen() {
+  const portrait = innerHeight > innerWidth, gap = navigator.standalone && portrait ? screen.height - innerHeight : 0;
+  document.documentElement.style.setProperty('--gap', (gap > 0 && gap <= 100 ? gap : 0) + 'px');
+}
+fillScreen(); for (const e of ['resize', 'orientationchange', 'pageshow']) addEventListener(e, fillScreen);
+
 async function boot() {
   const demo = new URLSearchParams(location.search).has('demo');
   try { await S.load({ demo }); } catch (e) {

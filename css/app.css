@@ -11,7 +11,7 @@
   --ink: #d3c3b1; --ink2: #a99a8c; --ink3: #92857a; --vio: #8f81b4; --btn: #574d7c; --btnink: #e6d9ca; --soft: #18182d; --sel: #2b2845; --mauve: #8f7590; --gold: #c9a866; --rose: #a05863; --sky: #4a6f9c; --danger: #7e3046;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; background: var(--bg); color: var(--ink); font: 400 17px/1.45 var(--sans); -webkit-text-size-adjust: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body { height: calc(100% + var(--gap, 0px)); background: var(--bg); color: var(--ink); font: 400 17px/1.45 var(--sans); -webkit-text-size-adjust: 100%; overflow: hidden; overscroll-behavior: none; }
 [hidden] { display: none !important; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; text-align: inherit; }
@@ -32,7 +32,7 @@ p { text-wrap: pretty; }
 mark { background: none; color: inherit; border-radius: 3px; box-shadow: inset 0 -.42em color-mix(in srgb, var(--vio) 38%, transparent); }
 
 /* Ramme */
-#app { position: fixed; inset: 0; }
+#app { position: fixed; inset: 0 0 calc(var(--gap, 0px) * -1); }
 #view { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(var(--nav) + 28px); scrollbar-width: none; }
 #view::-webkit-scrollbar, .chips.scroll::-webkit-scrollbar, .compose-body::-webkit-scrollbar, .sheet-body::-webkit-scrollbar { display: none; } .compose-body, .sheet-body { scrollbar-width: none; }
 #view > *, .compose-body > *, .sheet-body > * { max-width: 640px; margin-inline: auto; }
@@ -135,7 +135,7 @@ blockquote { font-family: var(--serif); font-size: 16.5px; line-height: 1.42; co
 .hint { margin-top: 10px; font-size: 14px; color: var(--ink3); }
 
 /* Lag */
-.layer { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; }
+.layer { position: fixed; inset: 0 0 calc(var(--gap, 0px) * -1); z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; }
 .scrim { position: absolute; inset: 0; background: rgba(4, 5, 18, .62); animation: fade .22s; }
 .panel { position: relative; width: 100%; max-width: 680px; margin: 0 auto; max-height: calc(100% - var(--top) - 26px); background: var(--bg2); border-radius: 28px 28px 0 0; display: flex; flex-direction: column; animation: up .32s var(--ease); }
 .panel.tall { height: calc(100% - var(--top) - 26px); }
@@ -204,8 +204,8 @@ blockquote { font-family: var(--serif); font-size: 16.5px; line-height: 1.42; co
 .breath { position: relative; width: 132px; height: 132px; display: grid; place-items: center; justify-self: center; margin: 4px 0 10px; } .breath i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--vio) 60%, transparent), color-mix(in srgb, var(--vio) 8%, transparent) 70%); animation: breathe 10s ease-in-out infinite; } .breath.still i { animation: none; } .breath span { position: relative; font-size: 15px; color: var(--ink); }
 
 /* Beskjeder */
-#toasts { position: fixed; inset: auto 0 calc(var(--nav) + 14px); z-index: 60; display: grid; justify-items: center; pointer-events: none; padding: 0 16px; } .toast { pointer-events: auto; display: flex; align-items: center; gap: 16px; background: #343b74; color: #f5f3ff; border-radius: 20px; padding: 13px 18px; font-size: 15.5px; max-width: 460px; box-shadow: 0 8px 30px rgba(0, 0, 0, .4); animation: rise .28s var(--ease); } [data-night="1"] .toast { background: #201f38; color: var(--ink); } .toast button { font-weight: 700; color: #d6ccff; min-height: 30px; padding: 0 4px; } [data-night="1"] .toast button { color: var(--mauve); }
-.demobar { position: fixed; z-index: 15; inset: auto auto calc(var(--nav) + 8px) 50%; transform: translateX(-50%); background: var(--mauve); color: #1d1030; font-size: 13.5px; font-weight: 600; border-radius: 16px; padding: 6px 8px 6px 14px; display: flex; gap: 10px; align-items: center; white-space: nowrap; } .demobar button { background: rgba(29, 16, 48, .16); border-radius: 12px; padding: 4px 11px; } .demo #toasts { bottom: calc(var(--nav) + 52px); }
+#toasts { position: fixed; inset: auto 0 calc(var(--nav) + 14px - var(--gap, 0px)); z-index: 60; display: grid; justify-items: center; pointer-events: none; padding: 0 16px; } .toast { pointer-events: auto; display: flex; align-items: center; gap: 16px; background: #343b74; color: #f5f3ff; border-radius: 20px; padding: 13px 18px; font-size: 15.5px; max-width: 460px; box-shadow: 0 8px 30px rgba(0, 0, 0, .4); animation: rise .28s var(--ease); } [data-night="1"] .toast { background: #201f38; color: var(--ink); } .toast button { font-weight: 700; color: #d6ccff; min-height: 30px; padding: 0 4px; } [data-night="1"] .toast button { color: var(--mauve); }
+.demobar { position: fixed; z-index: 15; inset: auto auto calc(var(--nav) + 8px - var(--gap, 0px)) 50%; transform: translateX(-50%); background: var(--mauve); color: #1d1030; font-size: 13.5px; font-weight: 600; border-radius: 16px; padding: 6px 8px 6px 14px; display: flex; gap: 10px; align-items: center; white-space: nowrap; } .demobar button { background: rgba(29, 16, 48, .16); border-radius: 12px; padding: 4px 11px; } .demo #toasts { bottom: calc(var(--nav) + 52px - var(--gap, 0px)); }
 
 @keyframes up { from { transform: translateY(40px); opacity: 0; } } @keyframes down { to { transform: translateY(60px); opacity: 0; } } @keyframes fade { from { opacity: 0; } } @keyframes rise { from { opacity: 0; transform: translateY(8px); } } @keyframes slide { from { transform: translateX(46px); opacity: 0; } } @keyframes nudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } } @keyframes breathe { 0%, 100% { transform: scale(.62); opacity: .55; } 50% { transform: scale(1); opacity: 1; } } @keyframes pulse { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--rose) 26%, transparent); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
